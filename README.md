@@ -27,14 +27,6 @@ python -m skypoints show                     # print tables, issues and audit
 python -m pytest -v                          # uses a separate database, skypoints_test
 ```
 
-| Setting | Default |
-|---|---|
-| `MYSQL_USER` | `root` |
-| `MYSQL_HOST` | `127.0.0.1` |
-| `MYSQL_PORT` | `3306` |
-| `MYSQL_DATABASE` | `skypoints` |
-| `MYSQL_PASSWORD` | none (`skypoints` when using Docker) |
-
 `run` also accepts `--inbox <folder>`. Database tests are skipped when MySQL is not
 reachable; set `REQUIRE_DB=1` to make that a failure instead.
 
