@@ -157,3 +157,27 @@ def read_redemptions(path: Path) -> list:
         if not isinstance(payload, dict) or not isinstance(payload.get("redemptions"), list):
             raise FileRejected("each payload needs a 'redemptions' array")
     return payloads
+
+
+def _text(value: object) -> Optional[str]:
+    """JSON scalar to text, as MySQL's JSON_TABLE did. Objects and arrays become None."""
+    if value is None or isinstance(value, (dict, list)):
+        return None
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    return str(value)
+
+
+def flatten_redemptions(payloads: list) -> Iterator[tuple]:
+    """One tuple per transaction: (seq, member_id, feed_date, txn_id, txn_date, partner, miles, status).
+
+    Values stay text; the SQL step validates and converts them. A transaction that is
+    not a JSON object still yields a row (all empty) so it is rejected and counted.
+    """
+    for payload in payloads:
+        member_id = _text(payload.get("member_id"))
+        feed_date = _text(payload.get("feed_date"))
+        for seq, txn in enumerate(payload["redemptions"], start=1):
+            txn = txn if isinstance(txn, dict) else {}
+            yield (seq, member_id, feed_date, _text(txn.get("txn_id")), _text(txn.get("txn_date")),
+                   _text(txn.get("partner")), _text(txn.get("miles_redeemed")), _text(txn.get("status")))

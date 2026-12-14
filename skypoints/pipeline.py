@@ -42,12 +42,15 @@ def _land_members(cur, info, batch_id) -> int:
 
 
 def _land_redemptions(cur, info, batch_id) -> int:
-    payloads = readers.read_redemptions(info.path)
-    for block in _chunks(payloads):
-        cur.executemany(
-            "INSERT INTO raw_redemption (batch_id, source_file, payload) VALUES (%s,%s,%s)",
-            [(batch_id, info.path.name, json.dumps(p)) for p in block])
-    return sum(len(p["redemptions"]) for p in payloads)
+    sql = ("INSERT INTO raw_redemption_txn (batch_id, source_file, seq, member_id, feed_date, "
+           "txn_id, txn_date, partner, miles, status) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)")
+    head = (batch_id, info.path.name)
+    rows = readers.flatten_redemptions(readers.read_redemptions(info.path))
+    count = 0
+    for block in _chunks(rows):
+        cur.executemany(sql, [head + row for row in block])
+        count += len(block)
+    return count
 
 
 def _land_file(cur, path, batch_id, sources) -> None:

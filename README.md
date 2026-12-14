@@ -41,10 +41,10 @@ reachable; set `REQUIRE_DB=1` to make that a failure instead.
 ## How a run works
 
 ```
-data/inbox/*  ->  raw_member / raw_redemption  ->  stg_member  ->  member_current + member_history
+data/inbox/*  ->  raw_member / raw_redemption_txn  ->  stg_member  ->  member_current + member_history
                        (land as text)            (validate)             |
                                                                         +->  member_<country>
-raw_redemption  ->  redemption_txn  ->  vw_redemption_with_member
+raw_redemption_txn  ->  redemption_txn  ->  vw_redemption_with_member
 ```
 
 1. **Land.** Each file is read as plain text into a raw table. Nothing is converted at
@@ -55,8 +55,8 @@ raw_redemption  ->  redemption_txn  ->  vw_redemption_with_member
    current one, and the change is written to `member_history`.
 4. **Split.** Changed members are removed from every country table and inserted into
    the one for their current country.
-5. **Redemptions** (`04_redemptions.sql`). The JSON is flattened to one row per
-   transaction and upserted by `txn_id`.
+5. **Redemptions** (`04_redemptions.sql`). Python flattens the JSON to one row per
+   transaction while landing it; the SQL validates and upserts by `txn_id`.
 6. **Reconcile.** Landed rows must equal staged plus rejected rows, otherwise the whole
    batch fails.
 

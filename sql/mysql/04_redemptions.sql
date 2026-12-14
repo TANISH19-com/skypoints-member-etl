@@ -1,26 +1,18 @@
--- Flatten the JSON, validate, then upsert by txn_id.
+-- Validate the flattened transactions (JSON is flattened in Python), then upsert by txn_id.
 SET @old_mode = @@SESSION.sql_mode;
 SET SESSION sql_mode = 'NO_ENGINE_SUBSTITUTION';
 
 DROP TEMPORARY TABLE IF EXISTS tmp_txn;
 CREATE TEMPORARY TABLE tmp_txn AS
-SELECT r.raw_id, r.source_file, j.seq,
-  NULLIF(TRIM(j.txn_id),'') AS txn_id,
-  NULLIF(NULLIF(TRIM(r.payload->>'$.member_id'),''),'null') AS member_id,
-  IF(r.payload->>'$.feed_date' RLIKE '^[0-9]{8}$', STR_TO_DATE(r.payload->>'$.feed_date','%Y%m%d'), NULL) AS feed_date,
-  IF(j.txn_date RLIKE '^[0-9]{8}$', STR_TO_DATE(j.txn_date,'%Y%m%d'), NULL) AS txn_date,
-  NULLIF(TRIM(j.partner),'') AS partner,
-  IF(j.miles RLIKE '^[0-9]{1,12}$', CAST(j.miles AS UNSIGNED), NULL) AS miles,
-  UPPER(TRIM(j.status)) AS status
-FROM raw_redemption r,
-JSON_TABLE(r.payload, '$.redemptions[*]' COLUMNS (
-  seq FOR ORDINALITY,
-  txn_id   VARCHAR(65)  PATH '$.txn_id',
-  txn_date VARCHAR(20)  PATH '$.txn_date',
-  partner  VARCHAR(100) PATH '$.partner',
-  miles    VARCHAR(20)  PATH '$.miles_redeemed',
-  status   VARCHAR(20)  PATH '$.status'
-)) AS j
+SELECT r.raw_id, r.source_file, r.seq,
+  NULLIF(TRIM(r.txn_id),'') AS txn_id,
+  NULLIF(NULLIF(TRIM(r.member_id),''),'null') AS member_id,
+  IF(r.feed_date RLIKE '^[0-9]{8}$', STR_TO_DATE(r.feed_date,'%Y%m%d'), NULL) AS feed_date,
+  IF(r.txn_date RLIKE '^[0-9]{8}$', STR_TO_DATE(r.txn_date,'%Y%m%d'), NULL) AS txn_date,
+  NULLIF(TRIM(r.partner),'') AS partner,
+  IF(r.miles RLIKE '^[0-9]{1,12}$', CAST(r.miles AS UNSIGNED), NULL) AS miles,
+  UPPER(TRIM(r.status)) AS status
+FROM raw_redemption_txn r
 WHERE r.batch_id = @batch_id;
 
 ALTER TABLE tmp_txn ADD COLUMN reason VARCHAR(50);

@@ -38,10 +38,12 @@ CREATE TABLE IF NOT EXISTS raw_member (
   KEY k_batch (batch_id)
 );
 
-CREATE TABLE IF NOT EXISTS raw_redemption (
+-- One row per transaction, flattened from the JSON in Python (values kept as text).
+CREATE TABLE IF NOT EXISTS raw_redemption_txn (
   raw_id BIGINT AUTO_INCREMENT PRIMARY KEY,
-  batch_id CHAR(32) NOT NULL, source_file VARCHAR(255) NOT NULL,
-  payload JSON NOT NULL,
+  batch_id CHAR(32) NOT NULL, source_file VARCHAR(255) NOT NULL, seq INT NOT NULL,
+  member_id TEXT, feed_date TEXT,
+  txn_id TEXT, txn_date TEXT, partner TEXT, miles TEXT, status TEXT,
   KEY k_batch (batch_id)
 );
 

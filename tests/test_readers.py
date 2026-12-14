@@ -32,3 +32,12 @@ def test_single_json_object_as_in_spec(tmp_path):
     path = tmp_path / "r.json"
     path.write_text('{"member_id":"1","feed_date":"20240115","redemptions":[]}')
     assert len(readers.read_redemptions(path)) == 1
+
+
+def test_flatten_redemptions():
+    payload = {"member_id": 7, "feed_date": "20240115", "redemptions": [
+        {"txn_id": "T1", "txn_date": "20240110", "partner": "A", "miles_redeemed": 5000, "status": "PENDING"},
+        "not an object"]}
+    rows = list(readers.flatten_redemptions([payload]))
+    assert rows[0] == (1, "7", "20240115", "T1", "20240110", "A", "5000", "PENDING")
+    assert rows[1] == (2, "7", "20240115", None, None, None, None, None)
