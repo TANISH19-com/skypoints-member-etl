@@ -1,0 +1,8 @@
+# Optional: only if you do not already have MySQL 8 installed.
+services:
+  mysql:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: skypoints
+    ports:
+      - "127.0.0.1:3306:3306"
